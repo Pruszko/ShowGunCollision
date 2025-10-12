@@ -1,6 +1,8 @@
 import BigWorld
 from AvatarInputHandler.DynamicCameras.SniperCamera import SniperCamera
+from common_tank_appearance import CommonTankAppearance, PartProperties
 from vehicle_systems.CompoundAppearance import CompoundAppearance
+from vehicle_systems.tankStructure import TankPartIndexes
 
 
 def overrideIn(cls, condition=lambda: True):
@@ -46,3 +48,22 @@ def __showVehicle(func, self, show):
     appearance = vehicle.appearance  # type: CompoundAppearance
     appearance.compoundModel.skipEdgeDrawerPass = False
 
+
+@overrideIn(CommonTankAppearance)
+def construct(func, self, isPlayer, resourceRefs):
+    compoundModel = resourceRefs[self.typeDescriptor.name]
+    if not compoundModel.isValid():
+        func(self, isPlayer, resourceRefs)
+        return
+
+    # some tanks have "edgeByVisualModel" property to False, resulting in absent edge drawer in sniper mode
+    # we want it enabled, because without this, playing some tanks wouldn't display self gun collision
+    #
+    # by this, we forcefully ignore this setting from tank's XML and enable it
+    #
+    # we do it just before method execution, because this method is THICC as heck,
+    # and I'm not sure if by calling it too late would mess up something
+    if not self.typeDescriptor.gun.edgeByVisualModel:
+        compoundModel.setPartProperties(TankPartIndexes.GUN, PartProperties.HIGHLIGHTABLE | PartProperties.HIGHLIGHTBYVISUAL)
+
+    func(self, isPlayer, resourceRefs)
