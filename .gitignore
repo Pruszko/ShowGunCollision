@@ -1,0 +1,14 @@
+/*.wotmod
+/*.zip
+/*.pyc
+/*.py
+/.idea
+/*/*.xml
+/*.bat
+
+/versions/*
+/**/*.swf
+*.wotreplay
+*.png
+src_flash/*/obj/*
+target/**
