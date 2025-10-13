@@ -1,8 +1,14 @@
+import logging
+
 import BigWorld
 from AvatarInputHandler.DynamicCameras.SniperCamera import SniperCamera
 from common_tank_appearance import CommonTankAppearance, PartProperties
 from vehicle_systems.CompoundAppearance import CompoundAppearance
+from vehicle_systems.components.highlighter import Highlighter
 from vehicle_systems.tankStructure import TankPartIndexes
+
+
+logger = logging.getLogger(__name__)
 
 
 def overrideIn(cls, condition=lambda: True):
@@ -67,3 +73,42 @@ def construct(func, self, isPlayer, resourceRefs):
         compoundModel.setPartProperties(TankPartIndexes.GUN, PartProperties.HIGHLIGHTABLE | PartProperties.HIGHLIGHTBYVISUAL)
 
     func(self, isPlayer, resourceRefs)
+
+
+@overrideIn(Highlighter)
+def __updateHighlightComponent(func, self, status, args):
+    # I want to always display self tank contours
+    # and in arcade view, they are always visible
+    # but in sniper view they are visible only if you are mouse hovering over ally/enemy tank
+    #
+    # it took me 2 days to find, where the heck this behavior is exactly defined,
+    # and it is VERY hidden by those completely unnamed parameters
+    # passed while creating EdgeHighlightComponent on gameObject in this method
+    #
+    # so (very roughly, maybe slightly invalid):
+    # - [0] -> int color; seems to be
+    #          0 -> self,
+    #          1 -> enemy,
+    #          2 -> ally
+    # - [1] -> bool fill;
+    #          when this is true, then contour will fully fill affected tank model;
+    #              seems to fill with color of hovered tank ally/enemy
+    #          when this is false, only contour will be rendered of affected tank model
+    # - [2] -> int edgeMode; seems to be
+    #          0 -> always highlight
+    #          1 -> only parts inside or behind frontal parts are highlighted
+    #          2 -> this for some reason only highlights tank tracks (???)
+    #          3 -> this looks like bugged 0 edgeMode
+    # - [3] -> bool who the heck knows what;
+    #          when this is True, self tank contours and displayed only on other tank hover,
+    #          but when this is False, self tank contours are always displayed
+    #
+    # I've tried to mess up with it a little and I honestly don't know how it works
+    # but forcing that [3] parameter to be always False for our tank makes self tank contours always visible
+    # and I want that
+    if self._Highlighter__isPlayersVehicle:
+        argsList = list(args)
+        argsList[3] = False
+        args = tuple(argsList)
+
+    func(self, status, args)
