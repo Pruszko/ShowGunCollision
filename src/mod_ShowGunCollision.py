@@ -76,7 +76,7 @@ def construct(func, self, isPlayer, resourceRefs):
 
 
 @overrideIn(Highlighter)
-def __updateHighlightComponent(func, self, status, args):
+def __updateHighlightComponent(func, self, vehicle, status, args):
     # I want to always display self tank contours
     # and in arcade view, they are always visible
     # but in sniper view they are visible only if you are mouse hovering over ally/enemy tank
@@ -111,4 +111,4 @@ def __updateHighlightComponent(func, self, status, args):
         argsList[3] = False
         args = tuple(argsList)
 
-    func(self, status, args)
+    func(self, vehicle, status, args)
